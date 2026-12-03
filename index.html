@@ -396,6 +396,28 @@
           <div class="sub">各期限 BP 变动</div>
         </div>
       </div>
+      <div class="panel" id="cb-temp-p" style="display:none">
+        <h2>债市温度<span class="right">高 = 贵 = 少买</span></h2>
+        <div class="cards">
+          <div class="card">
+            <div class="lb">债市温度</div>
+            <div class="vl" id="cb-temp-v">--</div>
+            <div class="sub" id="cb-temp-lv">--</div>
+          </div>
+          <div class="card">
+            <div class="lb">分项得分</div>
+            <div class="vl" id="cb-temp-score">--</div>
+            <div class="sub">四项各 -1/0/+1</div>
+          </div>
+        </div>
+        <div class="tw"><table><thead><tr><th>输入</th><th>当前</th><th>得分</th><th>怎么读</th></tr></thead><tbody id="cb-temp-rows"></tbody></table></div>
+        <div class="note" id="cb-temp-note"></div>
+      </div>
+      <div class="panel" id="cb-ladder-p" style="display:none">
+        <h2>分评级信用利差<span class="right" id="cb-ladder-sub"></span></h2>
+        <div class="tw"><table><thead><tr><th>口径</th><th>1年利差</th><th>1年分位</th><th>3年利差</th><th>3年分位</th></tr></thead><tbody id="cb-ladder-rows"></tbody></table></div>
+        <div class="note" id="cb-ladder-note"></div>
+      </div>
       <div class="panel" id="cb-tables-p" style="display:none">
         <h2>各期限 BP 变动</h2>
         <div id="cb-tables"></div>
@@ -1211,6 +1233,35 @@ function renderCatBond(d) {
         '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('')
     + '</tbody></table></div>').join('');
 
+  const tp = d.temperature || {};
+  $('cb-temp-p').style.display = tp.value == null ? 'none' : '';
+  $('cb-temp-v').textContent = tp.value == null ? '--' : tp.value;
+  $('cb-temp-lv').textContent = tp.level || '--';
+  $('cb-temp-score').textContent = tp.score == null ? '--' : (tp.score > 0 ? '+' + tp.score : tp.score);
+  $('cb-temp-rows').innerHTML = (tp.inputs || []).map(i =>
+    '<tr><td style="text-align:left">' + esc(i.name) + '</td>'
+    + '<td>' + (i.value == null ? '-' : i.value) + '</td>'
+    + '<td>' + (i.point > 0 ? '+' + i.point : i.point) + '</td>'
+    + '<td style="text-align:left">' + esc(i.why) + '</td></tr>').join('')
+    || '<tr><td colspan="4" class="empty">暂无数据</td></tr>';
+  $('cb-temp-note').textContent = tp.note || '';
+
+  const ld = d.ladder || {};
+  const lsp = ld.spreads || {};
+  $('cb-ladder-p').style.display = Object.keys(lsp).length ? '' : 'none';
+  $('cb-ladder-sub').textContent = ld.date || '';
+  const LROWS = [['AA+-AAA', 'AA+ − AAA（等级利差）'], ['AA+-国债', 'AA+ − 国债'],
+                 ['AAA-国债', 'AAA − 国债'], ['AA-国债', 'AA − 国债']];
+  $('cb-ladder-rows').innerHTML = LROWS.map(x => {
+    const per = lsp[x[0]] || {};
+    const cv = t => { const o = per[t] || {}; return o.value == null ? '-' : o.value + ' bp'; };
+    const cp = t => { const o = per[t] || {}; return o.pct == null ? '-' : Math.round(o.pct) + '%'; };
+    return '<tr><td style="text-align:left">' + x[1] + '</td><td>' + cv('1年') + '</td>'
+      + '<td>' + cp('1年') + '</td><td>' + cv('3年') + '</td><td>' + cp('3年') + '</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="empty">暂无数据</td></tr>';
+  $('cb-ladder-note').textContent = (ld.hint && ld.hint.why)
+    || '等级利差走阔 = 低评级变贵 = 别下沉；收窄 = 可以下沉。分位越高越贵。';
+
   $('cb-dist').innerHTML = (d.distribution || []).map(x =>
     '<tr><td style="text-align:left">' + esc(x.name) + '</td>'
     + '<td>' + x.count + '</td><td>' + x.pct + '%</td>'
@@ -1223,15 +1274,20 @@ function renderCatBond(d) {
     '<div class="panel"><h2>' + esc(g.name) + '<span class="right">头部 ' + g.funds.length
     + ' / ' + g.total + ' 只</span></h2><div class="tw"><table class="c-bond"><thead><tr>'
     + '<th>基金</th><th>规模</th><th>近1年</th><th>今年以来</th>'
-    + '<th>夏普</th><th>回撤</th></tr></thead><tbody>'
+    + '<th>夏普</th><th>回撤</th><th>5年夏普</th><th>5年回撤</th></tr></thead><tbody>'
     + g.funds.map(f => '<tr><td style="text-align:left">' + esc(f.name)
         + '<div class="fcode">' + esc(f.code) + '</div></td>'
         + '<td>' + (f.size == null ? '-' : f.size) + '</td>'
         + '<td class="' + cls(f.r1y) + '">' + (f.r1y == null ? '-' : signed(f.r1y) + '%') + '</td>'
         + '<td class="' + cls(f.ytd) + '">' + (f.ytd == null ? '-' : signed(f.ytd) + '%') + '</td>'
         + '<td>' + (f.sharpe == null ? '-' : f.sharpe) + '</td>'
-        + '<td>' + (f.dd == null ? '-' : f.dd + '%') + '</td></tr>').join('')
-    + '</tbody></table></div></div>').join('');
+        + '<td>' + (f.dd == null ? '-' : f.dd + '%') + '</td>'
+        + '<td>' + (f.s5 == null ? '-' : f.s5 + (f.flat ? '*' : '')) + '</td>'
+        + '<td>' + (f.mdd5 == null ? '-' : f.mdd5 + '%') + '</td></tr>').join('')
+    + '</tbody></table></div></div>').join('')
+    + '<div class="note">5 年夏普和回撤是用<b>累计净值</b>自己算的（条件选基给的夏普只有近 1 年，'
+    + '窗口太短，债市单边涨的时候虚高）。带 <b>*</b> 的那只净值几乎不动、波动接近 0，'
+    + '夏普不可信，别拿它比。</div>';
 
   const bl = d.blind || [];
   $('cb-blind-p').style.display = bl.length ? '' : 'none';
