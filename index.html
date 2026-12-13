@@ -786,11 +786,14 @@ async function load() {
     if (mode === 'real') {
       const st = await jget('/api/real-status').catch(() => ({}));
       $('dot-real').className = 'dot ' + (st.logged_in ? 'ok' : 'bad');
-      if (!st.logged_in) throw new Error(st.error || 'ttskill 未登录，已切到自建持仓');
       const d = await jget('/api/real-watchlist');
       if (!d.ok) throw new Error(d.error || '账户数据拉取失败');
-      realOK = true; renderReal(d);
-      $('err').style.display = 'none'; $('warn').style.display = 'block'; $('warn').innerHTML = realWarnText(d);
+      // 登录过期时仍然展示最后一次快照，但必须明确告知「这不是当前持仓」，
+      // 否则用户会以为看板在骗他（2026-12 就发生过）。
+      realOK = !!st.logged_in;
+      renderReal(d);
+      $('err').style.display = 'none';
+      showWarn(realWarnText(d, st), st.logged_in ? 'ok' : 'bad');
     } else {
       const d = await jget('/api/watchlist'); renderManual(d);
       $('err').style.display = 'none'; $('warn').style.display = 'none';
@@ -801,7 +804,23 @@ async function load() {
   } finally { $('refresh').disabled = false; schedule(); }
 }
 
-function realWarnText(d) {
+function showWarn(html, kind) {
+  const el = $('warn');
+  el.style.display = 'block';
+  el.innerHTML = html;
+  if (kind === 'bad') {
+    el.style.background = '#FBEAEA';
+    el.style.borderColor = '#E24B4A';
+    el.style.color = '#8A1F1F';
+  } else {
+    el.style.background = '';
+    el.style.borderColor = '';
+    el.style.color = '';
+  }
+}
+
+function realWarnText(d, st) {
+  st = st || {};
   let age = d.snapshot_age, ageTxt = '';
   if (age != null) {
     if (age < 60) ageTxt = '刚刚';
@@ -810,10 +829,25 @@ function realWarnText(d) {
     else ageTxt = Math.floor(age / 86400) + ' 天前';
   }
   const parts = [];
-  parts.push('当前为<b>真实持仓</b>（天天基金账户，' + d.items.length + ' 只）。');
+  // 登录态出问题时放在最前面 —— 这是"看到的数跟实际不一样"的头号原因
+  if (st.expired) {
+    parts.push('<b>⚠️ 天天基金登录已过期</b>'
+      + (st.expires_at ? '（' + esc(st.expires_at) + '）' : '')
+      + '。下面这份是 <b>' + esc(d.pushed_at || ageTxt || '上一次推送') + '</b> 的<b>旧快照</b>，'
+      + '<b>不是你当前的持仓</b>，市值/盈亏都停在当时。'
+      + '在电脑上运行 <code>ttskill login</code> 扫码后会自动刷新。');
+  } else if (st.error) {
+    parts.push('<b>⚠️ ' + esc(st.error) + '</b>');
+  } else if (st.snapshot_error) {
+    parts.push('<b>⚠️ 自动刷新最近失败：' + esc(st.snapshot_error) + '</b>'
+      + (st.snapshot_error_at ? '（' + esc(st.snapshot_error_at) + '）' : ''));
+  }
+  parts.push('当前为<b>真实持仓</b>（天天基金账户，' + d.items.length + ' 只；<b>不含</b>招行等其他平台买的）。');
   parts.push(d.live ? '盘中估值由云端按公开行情<b>实时</b>计算。' : '当前显示推送时点的估值。');
   if (d.snapshot_seed) parts.push('份额/成本为<b>部署前历史快照</b>，如需最新请在电脑端运行 push_real.py。');
   else if (ageTxt) parts.push('份额/成本来自电脑端 ' + ageTxt + (d.pushed_at ? '（' + esc(d.pushed_at) + '）' : '') + ' 推送' + (d.snapshot_fresh ? '' : '，<b>稍旧</b>'));
+  const zeros = (d.items || []).filter(i => !i.market_value).length;
+  if (zeros) parts.push('有 ' + zeros + ' 只<b>市值为 0</b>，可能是已赎回/清算中，请对一下账户。');
   if (d.phase && d.phase !== 'open') parts.push('当前非交易时段，「当日收益」为最近结算日数字。');
   return parts.join('');
 }
@@ -844,7 +878,7 @@ function renderReal(d) {
       <td class="num">${ec.intraCell}</td><td class="num">${ec.settledCell}</td><td class="num">${ec.errCell}</td>
       <td class="num ${cls(i.day_profit)}">${signed(i.day_profit)}</td>
       <td class="num ${cls(i.hold_profit)}">${signed(i.hold_profit)}<div class="fcode ${cls(i.hold_profit_rate)}">${pct(i.hold_profit_rate)}</div></td>
-      <td class="num">${money(i.market_value)}<div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="fcode">${w.toFixed(1)}%</div></td>
+      <td class="num">${money(i.market_value)}<div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="fcode">${w.toFixed(1)}%</div>${(i.market_value ? '' : '<div class="fcode" style="color:#8A1F1F">市值为 0，请核对账户</div>')}</td>
     </tr>`;
   }).join('');
   renderAccuracyCard(d);
@@ -1128,7 +1162,9 @@ $('refresh').onclick = () => {
 initLedgerDate();
 (async () => {
   const st = await jget('/api/real-status').catch(() => ({ logged_in: false }));
-  setMode(st.logged_in ? 'real' : 'manual');
+  // 登录过期但有快照时仍停在真实持仓页（配红框提示），
+  // 切到自建列表反而会看到另一套不相关的旧数据。
+  setMode((st.logged_in || st.snapshot) ? 'real' : 'manual');
   const h0 = (location.hash || '').slice(1);
   switchTab(TABS.indexOf(h0) >= 0 ? h0 : 'hold');
 })();
