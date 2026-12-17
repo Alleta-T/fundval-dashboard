@@ -124,18 +124,40 @@
   .legend span{display:inline-flex;align-items:center;gap:4px}
   .legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
   .cat-sub{font-size:11px;color:var(--tx3)}
+  /* 品类页的"实操与观测"面板 */
+  .adv{padding:12px 14px}
+  .adv-h{font-size:15px;font-weight:600;margin-bottom:4px}
+  .adv-sum{font-size:12px;color:var(--tx2);margin-bottom:10px;line-height:1.6}
+  .adv-sec{margin-top:10px}
+  .adv-sec h4{font-size:12px;color:var(--tx2);font-weight:600;margin:0 0 5px}
+  .adv ul{margin:0;padding-left:16px;line-height:1.75;font-size:13px}
+  .adv li{margin-bottom:2px}
+  .adv-w{display:flex;flex-wrap:wrap;gap:4px 8px;padding:6px 0;
+         border-bottom:1px dashed var(--line);font-size:12.5px}
+  .adv-w:last-child{border-bottom:0}
+  .adv-w b{font-weight:600}
+  .adv-w .adv-note{flex-basis:100%;color:var(--tx3);font-size:11.5px}
   @media (max-width:460px){
     .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-    /* 窄屏优先留最关键的列，其余横向滚动才看得到 */
-    .c-idx th:nth-child(2),.c-idx td:nth-child(2),
-    .c-idx th:nth-child(5),.c-idx td:nth-child(5),
-    .c-idx th:nth-child(7),.c-idx td:nth-child(7){display:none}
-    .c-fund th:nth-child(4),.c-fund td:nth-child(4),
-    .c-bond th:nth-child(5),.c-bond td:nth-child(5){display:none}
     .card .vl{font-size:19px}
     .card .lb{font-size:11px}
     .card .sub{font-size:10.5px}
     .wrap{padding:12px 10px 70px}
+    .panel h2{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+    .panel h2 .right{float:none}
+    /* 窄屏：表格拆成卡片（表头 → 每格 data-l 标签），不再左右滚 */
+    .m-cards thead{display:none}
+    .m-cards tbody tr{display:block;border:1px solid var(--line);border-radius:10px;
+      padding:9px 11px;margin:0 0 10px;background:#fff}
+    .m-cards tbody tr:last-child{margin-bottom:0}
+    .m-cards td{display:flex;align-items:baseline;gap:8px;border:0;padding:3px 0;
+      text-align:left;white-space:normal;font-size:13px}
+    .m-cards td::before{content:attr(data-l);flex:0 0 82px;color:var(--tx3);font-size:11.5px}
+    .m-cards td:first-child{display:block;font-weight:600;font-size:14px;
+      padding-bottom:5px;margin-bottom:4px;border-bottom:1px dashed var(--line)}
+    .m-cards td:first-child::before{display:none}
+    .m-cards td.empty{display:block;text-align:center}
+    .m-cards td.empty::before{display:none}
   }
 </style>
 </head>
@@ -349,15 +371,19 @@
           <div class="sub" id="cd-ma-sub">--</div>
         </div>
       </div>
+      <div class="panel" id="cd-advice-p">
+        <h2>现在怎么做 · 实操与观测</h2>
+        <div class="adv" id="cd-advice"></div>
+      </div>
       <div class="panel">
         <h2>红利低波指数<span class="right" id="cd-idx-sub"></span></h2>
-        <div class="tw"><table class="c-idx"><thead><tr><th>指数</th><th>基金</th><th>成分</th>
+        <div class="tw"><table class="c-idx m-cards"><thead><tr><th>指数</th><th>基金</th><th>成分</th>
           <th>前十大</th><th>PE</th><th>PE5Y分位</th><th>PB5Y分位</th><th>估值</th>
         </tr></thead><tbody id="cd-idx"></tbody></table></div>
       </div>
       <div class="panel">
         <h2>基金横评 · 哪只更好<span class="right" id="cd-fund-sub"></span></h2>
-        <div class="tw"><table class="c-fund"><thead><tr><th>基金</th><th>规模</th>
+        <div class="tw"><table class="c-fund m-cards"><thead><tr><th>基金</th><th>规模</th>
           <th>费率</th><th>跟踪误差</th><th>得分</th>
         </tr></thead><tbody id="cd-fund"></tbody></table></div>
       </div>
@@ -367,13 +393,13 @@
       </div>
       <div class="panel">
         <h2>各温度档位 1 年持有期表现</h2>
-        <div class="tw"><table><thead><tr><th>档位</th><th>描述</th>
+        <div class="tw"><table class="m-cards"><thead><tr><th>档位</th><th>描述</th>
           <th>1年平均收益</th><th>胜率</th>
         </tr></thead><tbody id="cd-backtest"></tbody></table></div>
       </div>
       <div class="panel">
         <h2>温度信号映射</h2>
-        <div class="tw"><table><thead><tr><th>档位</th><th>信号含义</th>
+        <div class="tw"><table class="m-cards"><thead><tr><th>档位</th><th>信号含义</th>
           <th>配置方向</th></tr></thead><tbody id="cd-signal"></tbody></table></div>
       </div>
     </div>
@@ -396,6 +422,10 @@
           <div class="sub">各期限 BP 变动</div>
         </div>
       </div>
+      <div class="panel" id="cb-advice-p">
+        <h2>现在怎么做 · 实操与观测</h2>
+        <div class="adv" id="cb-advice"></div>
+      </div>
       <div class="panel" id="cb-temp-p" style="display:none">
         <h2>债市温度<span class="right">高 = 贵 = 少买</span></h2>
         <div class="cards">
@@ -410,12 +440,12 @@
             <div class="sub">四项各 -1/0/+1</div>
           </div>
         </div>
-        <div class="tw"><table><thead><tr><th>输入</th><th>当前</th><th>得分</th><th>怎么读</th></tr></thead><tbody id="cb-temp-rows"></tbody></table></div>
+        <div class="tw"><table class="m-cards"><thead><tr><th>输入</th><th>当前</th><th>得分</th><th>怎么读</th></tr></thead><tbody id="cb-temp-rows"></tbody></table></div>
         <div class="note" id="cb-temp-note"></div>
       </div>
       <div class="panel" id="cb-ladder-p" style="display:none">
         <h2>分评级信用利差<span class="right" id="cb-ladder-sub"></span></h2>
-        <div class="tw"><table><thead><tr><th>口径</th><th>1年利差</th><th>1年分位</th><th>3年利差</th><th>3年分位</th></tr></thead><tbody id="cb-ladder-rows"></tbody></table></div>
+        <div class="tw"><table class="m-cards"><thead><tr><th>口径</th><th>1年利差</th><th>1年分位</th><th>3年利差</th><th>3年分位</th></tr></thead><tbody id="cb-ladder-rows"></tbody></table></div>
         <div class="note" id="cb-ladder-note"></div>
       </div>
       <div class="panel" id="cb-tables-p" style="display:none">
@@ -424,7 +454,7 @@
       </div>
       <div class="panel">
         <h2>债券型全市场分布<span class="right" id="cb-dist-sub"></span></h2>
-        <div class="tw"><table><thead><tr><th>细分</th><th>只数</th><th>占比</th>
+        <div class="tw"><table class="m-cards"><thead><tr><th>细分</th><th>只数</th><th>占比</th>
           <th>有横评指标</th></tr></thead><tbody id="cb-dist"></tbody></table></div>
       </div>
       <div id="cb-groups"></div>
@@ -1174,6 +1204,41 @@ let CAT = null;
 const CAT_COLORS = ['#E24B4A','#1D9E75','#2F6FED','#E0A32E','#8E5BD0','#16A3A3',
                     '#D2607A','#6B7A8F','#B0783C','#3E8E7E','#9C4D8C','#4A6FA5'];
 
+function cardifyTables(rootId) {
+  // 把表头文字写进每个 td 的 data-l —— 窄屏 CSS 用它把表格拆成卡片。
+  document.querySelectorAll('#' + rootId + ' table.m-cards').forEach(tb => {
+    const ths = Array.from(tb.querySelectorAll('thead th')).map(x => x.textContent.trim());
+    tb.querySelectorAll('tbody tr').forEach(tr => {
+      Array.from(tr.children).forEach((td, i) => {
+        if (!td.dataset.l) td.dataset.l = ths[i] || '';
+      });
+    });
+  });
+}
+
+function renderAdvice(id, a) {
+  const el = $(id);
+  if (!a || !a.stance) { el.innerHTML = '<div class="empty">暂无建议数据</div>'; return; }
+  const color = a.tone === 'ok' ? '#0F6E56' : a.tone === 'warn' ? '#854F0B' : '#185FA5';
+  let h = '<div class="adv-h" style="color:' + color + '">' + esc(a.stance) + '</div>';
+  if (a.summary) h += '<div class="adv-sum">' + esc(a.summary) + '</div>';
+  if ((a.reasons || []).length) {
+    h += '<div class="adv-sec"><h4>为什么</h4><ul>' + a.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  }
+  if ((a.watch || []).length) {
+    h += '<div class="adv-sec"><h4>盯这几个数</h4>' + a.watch.map(w =>
+      '<div class="adv-w"><b>' + esc(w.k) + '</b><span>' + esc(w.v || '') + '</span>'
+      + (w.note ? '<span class="adv-note">' + esc(w.note) + '</span>' : '') + '</div>').join('') + '</div>';
+  }
+  if ((a.do || []).length) {
+    h += '<div class="adv-sec"><h4>可以做</h4><ul>' + a.do.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  }
+  if ((a.dont || []).length) {
+    h += '<div class="adv-sec"><h4>别做</h4><ul>' + a.dont.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  }
+  el.innerHTML = h;
+}
+
 function catSpark(labels, series) {
   const names = Object.keys(series || {});
   if (!labels.length || !names.length) return '<div class="empty">暂无走势数据</div>';
@@ -1252,6 +1317,9 @@ function renderCatDiv(d) {
     + '<td style="text-align:left">' + esc(s.mean) + '</td>'
     + '<td style="text-align:left">' + esc(s.dir) + '</td></tr>'
   ).join('') || '<tr><td colspan="3" class="empty">暂无数据</td></tr>';
+
+  renderAdvice('cd-advice', d.advice);
+  cardifyTables('cat-div');
 }
 
 function renderCatBond(d) {
@@ -1264,7 +1332,7 @@ function renderCatBond(d) {
   $('cb-tables-p').style.display = tb.length ? '' : 'none';
   $('cb-tables').innerHTML = tb.map(x =>
     '<h3>' + esc(x.header.indexOf('10Y') >= 0 ? '利率债各期限' : '信用债各期限') + '</h3>'
-    + '<div class="tw"><table><thead><tr>' + x.header.map(h => '<th>' + esc(h) + '</th>').join('')
+    + '<div class="tw"><table class="m-cards"><thead><tr>' + x.header.map(h => '<th>' + esc(h) + '</th>').join('')
     + '</tr></thead><tbody>' + x.rows.map(r =>
         '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('')
     + '</tbody></table></div>').join('');
@@ -1308,7 +1376,7 @@ function renderCatBond(d) {
 
   $('cb-groups').innerHTML = (d.groups || []).map(g =>
     '<div class="panel"><h2>' + esc(g.name) + '<span class="right">头部 ' + g.funds.length
-    + ' / ' + g.total + ' 只</span></h2><div class="tw"><table class="c-bond"><thead><tr>'
+    + ' / ' + g.total + ' 只</span></h2><div class="tw"><table class="c-bond m-cards"><thead><tr>'
     + '<th>基金</th><th>规模</th><th>近1年</th><th>今年以来</th>'
     + '<th>夏普</th><th>回撤</th><th>5年夏普</th><th>5年回撤</th></tr></thead><tbody>'
     + g.funds.map(f => '<tr><td style="text-align:left">' + esc(f.name)
@@ -1333,6 +1401,9 @@ function renderCatBond(d) {
     + '下面只给名单。<br>' + bl.map(x =>
         '<b>' + esc(x.name) + '</b>（' + x.count + ' 只）：' + esc((x.samples || []).join('、')) + ' …'
       ).join('<br>');
+
+  renderAdvice('cb-advice', d.advice);
+  cardifyTables('cat-bond');
 }
 
 async function loadCat() {
