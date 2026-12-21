@@ -350,6 +350,8 @@
     <div class="subtabs">
       <button class="tab on" id="tab-cat-div">红利低波</button>
       <button class="tab" id="tab-cat-bond">债券</button>
+      <button class="tab" id="tab-cat-nasdaq">纳斯达克</button>
+      <button class="tab" id="tab-cat-broad">国内宽基</button>
     </div>
     <div class="warn" id="cat-msg"></div>
 
@@ -461,6 +463,97 @@
       <div class="panel" id="cb-blind-p" style="display:none">
         <h2>条件选基未开放指标的细分</h2>
         <div class="note" id="cb-blind"></div>
+      </div>
+    </div>
+
+    <div id="cat-nasdaq" style="display:none">
+      <div class="cards">
+        <div class="card">
+          <div class="lb">纳斯达克100</div>
+          <div class="vl num" id="cn-point">--</div>
+          <div class="sub" id="cn-point-sub">--</div>
+        </div>
+        <div class="card">
+          <div class="lb">PE TTM</div>
+          <div class="vl num" id="cn-pe">--</div>
+          <div class="sub" id="cn-pe-sub">--</div>
+        </div>
+        <div class="card">
+          <div class="lb">PE 5年分位</div>
+          <div class="vl num" id="cn-pe5y">--</div>
+          <div class="sub" id="cn-pe5y-sub">--</div>
+        </div>
+        <div class="card">
+          <div class="lb">PB 5年分位</div>
+          <div class="vl num" id="cn-pb5y">--</div>
+          <div class="sub" id="cn-pb5y-sub">--</div>
+        </div>
+      </div>
+      <div class="panel" id="cn-advice-p">
+        <h2>现在怎么做 · 实操与观测</h2>
+        <div class="adv" id="cn-advice"></div>
+      </div>
+      <div class="panel">
+        <h2>指数业绩<span class="right" id="cn-perf-sub"></span></h2>
+        <div class="tw"><table class="m-cards"><thead><tr><th>区间</th><th>涨跌</th>
+        </tr></thead><tbody id="cn-perf"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h2>同起点走势 · 累计净值归一化<span class="right" id="cn-trend-sub"></span></h2>
+        <div id="cn-trend"></div>
+      </div>
+      <div class="panel">
+        <h2>场外基金横评<span class="right" id="cn-fund-sub"></span></h2>
+        <div class="tw"><table class="c-fund m-cards"><thead><tr><th>基金</th><th>规模</th>
+          <th>费率</th><th>跟踪误差</th><th>得分</th>
+        </tr></thead><tbody id="cn-fund"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h2>场内 ETF<span class="right" id="cn-etf-sub"></span></h2>
+        <div class="tw"><table class="c-fund m-cards"><thead><tr><th>基金</th><th>规模</th>
+          <th>费率</th><th>得分</th>
+        </tr></thead><tbody id="cn-etf"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="cat-broad" style="display:none">
+      <div class="cards">
+        <div class="card">
+          <div class="lb">最便宜</div>
+          <div class="vl" id="cbr-cheap">--</div>
+          <div class="sub" id="cbr-cheap-sub">--</div>
+        </div>
+        <div class="card">
+          <div class="lb">最贵</div>
+          <div class="vl" id="cbr-rich">--</div>
+          <div class="sub" id="cbr-rich-sub">--</div>
+        </div>
+        <div class="card">
+          <div class="lb">中位分位</div>
+          <div class="vl num" id="cbr-med">--</div>
+          <div class="sub" id="cbr-med-sub">--</div>
+        </div>
+      </div>
+      <div class="panel" id="cbr-advice-p">
+        <h2>现在怎么做 · 实操与观测</h2>
+        <div class="adv" id="cbr-advice"></div>
+      </div>
+      <div class="panel">
+        <h2>宽基估值横评<span class="right" id="cbr-idx-sub"></span></h2>
+        <div class="tw"><table class="m-cards"><thead><tr><th>指数</th><th>PE</th>
+          <th>PE5Y分位</th><th>PB5Y分位</th><th>PE10Y分位</th><th>估值</th>
+          <th>近1年</th><th>基金数</th>
+        </tr></thead><tbody id="cbr-idx"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h2>同起点走势 · 累计净值归一化<span class="right" id="cbr-trend-sub"></span></h2>
+        <div id="cbr-trend"></div>
+      </div>
+      <div class="panel">
+        <h2>跟踪基金横评<span class="right" id="cbr-fund-sub"></span></h2>
+        <div class="tw"><table class="c-fund m-cards"><thead><tr><th>基金</th><th>指数</th>
+          <th>规模</th><th>费率</th><th>跟踪误差</th><th>得分</th>
+        </tr></thead><tbody id="cbr-fund"></tbody></table></div>
       </div>
     </div>
   </section>
@@ -1406,6 +1499,99 @@ function renderCatBond(d) {
   cardifyTables('cat-bond');
 }
 
+function renderCatNasdaq(d) {
+  const ix = d.index || {};
+  $('cn-point').textContent = ix.point == null ? '--' : fmt(ix.point);
+  $('cn-point-sub').textContent = (ix.date || '--') + ' · 当日 '
+    + (ix.change_pct == null ? '--' : signed(ix.change_pct) + '%');
+  $('cn-pe').textContent = ix.pe == null ? '--' : ix.pe;
+  $('cn-pe').style.color = (ix.pe5y || 0) >= 70 ? '#E24B4A' : (ix.pe5y || 0) <= 30 ? '#1D9E75' : '';
+  $('cn-pe-sub').textContent = 'PE TTM';
+  $('cn-pe5y').textContent = ix.pe5y == null ? '--' : ix.pe5y + '%';
+  $('cn-pe5y-sub').textContent = '近 5 年 · 近 10 年 '
+    + (ix.pe10y == null ? '--' : ix.pe10y + '%');
+  $('cn-pb5y').textContent = ix.pb5y == null ? '--' : ix.pb5y + '%';
+  $('cn-pb5y-sub').textContent = 'PB ' + (ix.pb == null ? '--' : ix.pb);
+
+  const perf = [['近1月', ix.ret_1m], ['近3月', ix.ret_3m], ['近6月', ix.ret_6m],
+    ['近1年', ix.ret_1y], ['近3年', ix.ret_3y], ['近5年', ix.ret_5y], ['今年来', ix.ytd]];
+  $('cn-perf').innerHTML = perf.map(p =>
+    '<tr><td>' + p[0] + '</td><td class="' + cls(p[1]) + '">'
+    + (p[1] == null ? '-' : signed(p[1]) + '%') + '</td></tr>'
+  ).join('');
+  $('cn-perf-sub').textContent = ix.full || '';
+
+  const fc = d.counts || {};
+  $('cn-fund').innerHTML = (d.funds || []).map(f =>
+    '<tr><td style="text-align:left">' + esc(f.name) + '<div class="fcode">' + esc(f.code) + '</div></td>'
+    + '<td>' + (f.size == null ? '-' : f.size) + '</td>'
+    + '<td>' + (f.fee == null ? '-' : f.fee + '%') + '</td>'
+    + '<td>' + (f.te == null ? '-' : f.te) + '</td>'
+    + '<td><b>' + (f.score == null ? '-' : f.score) + '</b></td></tr>'
+  ).join('') || '<tr><td colspan="5" class="empty">暂无数据</td></tr>';
+  $('cn-fund-sub').textContent = '场外 ' + (d.funds || []).length + ' 只 / 全市场 ' + (fc.total || 0) + ' 只';
+
+  $('cn-etf').innerHTML = (d.etfs || []).map(f =>
+    '<tr><td style="text-align:left">' + esc(f.name) + '<div class="fcode">' + esc(f.code) + '</div></td>'
+    + '<td>' + (f.size == null ? '-' : f.size) + '</td>'
+    + '<td>' + (f.fee == null ? '-' : f.fee + '%') + '</td>'
+    + '<td><b>' + (f.score == null ? '-' : f.score) + '</b></td></tr>'
+  ).join('') || '<tr><td colspan="4" class="empty">暂无数据</td></tr>';
+  $('cn-etf-sub').textContent = '场内 ' + (d.etfs || []).length + ' 只（前 6）';
+
+  const ctr = d.trend || {};
+  $('cn-trend').innerHTML = catSpark(ctr.labels || [], ctr.series || {});
+  $('cn-trend-sub').textContent = (ctr.labels || []).length + ' 个交易日';
+
+  renderAdvice('cn-advice', d.advice);
+  cardifyTables('cat-nasdaq');
+}
+
+function renderCatBroad(d) {
+  const rows = (d.indices || []).slice().sort((a, b) =>
+    (a.pe5y == null ? 999 : a.pe5y) - (b.pe5y == null ? 999 : b.pe5y));
+  if (rows.length) {
+    $('cbr-cheap').textContent = rows[0].name;
+    $('cbr-cheap-sub').textContent = 'PE 5年分位 ' + rows[0].pe5y + '%'
+      + (rows[0].pe == null ? '' : ' · PE ' + rows[0].pe);
+    const rich = rows[rows.length - 1];
+    $('cbr-rich').textContent = rich.name;
+    $('cbr-rich-sub').textContent = 'PE 5年分位 ' + rich.pe5y + '%'
+      + (rich.pe == null ? '' : ' · PE ' + rich.pe);
+    const vals = rows.map(r => r.pe5y).filter(v => v != null).sort((a, b) => a - b);
+    const med = vals[Math.floor(vals.length / 2)];
+    $('cbr-med').textContent = med == null ? '--' : med + '%';
+    $('cbr-med-sub').textContent = 'PE 5年分位 · ' + rows.length + ' 个指数';
+  }
+  $('cbr-idx').innerHTML = rows.map(r =>
+    '<tr><td style="text-align:left">' + esc(r.name) + '</td>'
+    + '<td>' + (r.pe == null ? '-' : r.pe) + '</td>'
+    + '<td class="' + cls((r.pe5y || 0) - 50) + '">' + (r.pe5y == null ? '-' : r.pe5y + '%') + '</td>'
+    + '<td>' + (r.pb5y == null ? '-' : r.pb5y + '%') + '</td>'
+    + '<td>' + (r.pe10y == null ? '-' : r.pe10y + '%') + '</td>'
+    + '<td style="text-align:left">' + esc(r.level || '') + '</td>'
+    + '<td>' + (r.ret_1y == null ? '-' : signed(r.ret_1y) + '%') + '</td>'
+    + '<td>' + (r.count || 0) + '</td></tr>'
+  ).join('') || '<tr><td colspan="8" class="empty">暂无数据</td></tr>';
+  $('cbr-idx-sub').textContent = rows.length + ' 个宽基';
+  $('cbr-fund').innerHTML = (d.funds || []).map(f =>
+    '<tr><td style="text-align:left">' + esc(f.name) + '<div class="fcode">' + esc(f.code) + '</div></td>'
+    + '<td>' + esc(f.index || '') + '</td>'
+    + '<td>' + (f.size == null ? '-' : f.size) + '</td>'
+    + '<td>' + (f.fee == null ? '-' : f.fee + '%') + '</td>'
+    + '<td>' + (f.te == null ? '-' : f.te) + '</td>'
+    + '<td><b>' + (f.score == null ? '-' : f.score) + '</b></td></tr>'
+  ).join('') || '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
+  $('cbr-fund-sub').textContent = (d.funds || []).length + ' 只场外';
+
+  const btr = d.trend || {};
+  $('cbr-trend').innerHTML = catSpark(btr.labels || [], btr.series || {});
+  $('cbr-trend-sub').textContent = (btr.labels || []).length + ' 个交易日';
+
+  renderAdvice('cbr-advice', d.advice);
+  cardifyTables('cat-broad');
+}
+
 async function loadCat() {
   const d = await jget('/api/category').catch(() => null);
   if (!d || !d.ok) {
@@ -1416,16 +1602,19 @@ async function loadCat() {
   $('cat-msg').textContent = '品类数据推送于 ' + (d.pushed_at || '--');
   renderCatDiv(d.dividend || {});
   renderCatBond(d.bond || {});
+  renderCatNasdaq(d.nasdaq || {});
+  renderCatBroad(d.broad || {});
 }
 
-$('tab-cat-div').onclick = () => {
-  $('tab-cat-div').classList.add('on'); $('tab-cat-bond').classList.remove('on');
-  $('cat-div').style.display = ''; $('cat-bond').style.display = 'none';
-};
-$('tab-cat-bond').onclick = () => {
-  $('tab-cat-bond').classList.add('on'); $('tab-cat-div').classList.remove('on');
-  $('cat-div').style.display = 'none'; $('cat-bond').style.display = '';
-};
+const CAT_TABS = { div: 'cat-div', bond: 'cat-bond', nasdaq: 'cat-nasdaq', broad: 'cat-broad' };
+Object.keys(CAT_TABS).forEach(k => {
+  $('tab-cat-' + k).onclick = () => {
+    Object.keys(CAT_TABS).forEach(j => {
+      $('tab-cat-' + j).classList.toggle('on', j === k);
+      $(CAT_TABS[j]).style.display = j === k ? '' : 'none';
+    });
+  };
+});
 
 </script>
 </body>
